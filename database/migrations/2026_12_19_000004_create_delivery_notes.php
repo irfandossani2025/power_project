@@ -16,7 +16,7 @@ return new class extends Migration
             $table->date('delivery_date');
             $table->text('address');
             $table->string('recipient');
-            $table->json('items');
+            $table->longText('items');
             $table->timestamps();
         });
     }

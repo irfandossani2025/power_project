@@ -47,6 +47,28 @@ class QuotationWorkflowTest extends TestCase
         $this->assertSame('draft', $quotation->fresh()->status);
     }
 
+    public function test_quotation_creation_preserves_catalogue_price_discount_and_vat(): void
+    {
+        $company = Company::create(['name' => 'My Business']);
+        $customer = Customer::create(['company_id' => $company->id, 'name' => 'Customer']);
+        $product = Product::create(['company_id' => $company->id, 'name' => 'Cable', 'type' => 'product', 'unit' => 'pcs']);
+
+        $this->actingAs(User::factory()->create())->post(route('quotations.store'), [
+            'customer_id' => $customer->id, 'quotation_date' => '2026-11-03', 'status' => 'draft',
+            'items' => [['product_id' => $product->id, 'description' => 'Cable', 'quantity' => 10, 'unit' => 'pcs', 'unit_price' => 10, 'discount_percentage' => 10, 'vat_rate' => 5]],
+        ])->assertRedirect();
+
+        $quote = Quotation::firstOrFail();
+        $this->assertSame('draft', $quote->status);
+        $this->assertEquals(100, $quote->subtotal);
+        $this->assertEquals(10, $quote->discount_total);
+        $this->assertEquals(4.5, $quote->vat_total);
+        $this->assertEquals(94.5, $quote->total);
+        $this->assertEquals(10, $quote->items->first()->unit_price);
+        $this->assertEquals(10, $quote->items->first()->discount_percentage);
+        $this->assertEquals(5, $quote->items->first()->vat_rate);
+    }
+
     public function test_quotation_rejects_customer_and_item_from_another_business(): void
     {
         $company = Company::create(['name' => 'My Business']);

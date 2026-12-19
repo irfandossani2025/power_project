@@ -50,7 +50,7 @@
             <div class="top-actions"><button class="bell">♧<i></i></button><form method="POST" action="{{ route('logout') }}">@csrf<button class="profile" title="Log out"><strong>{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</strong><span><b>{{ auth()->user()->name }}</b><small>{{ ucfirst(auth()->user()->role) }} · Log out</small></span></button></form></div>
         </header>
         @if(session('success'))<div class="flash success">✓ {{ session('success') }}</div>@endif
-        @if($errors->any())<div class="flash error">Please correct the highlighted fields and try again.</div>@endif
+        @if($errors->any())<div class="flash error" role="alert"><strong>Please check the following:</strong><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <section class="content">{{ $slot }}</section>
     </main>
 </div>

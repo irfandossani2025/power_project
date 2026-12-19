@@ -6,9 +6,9 @@ use App\Models\Account;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
+use App\Models\Payment;
 use App\Models\PurchaseBill;
 use App\Models\SupplierPayment;
-use App\Models\Payment;
 
 class AccountingPostingService
 {
@@ -32,7 +32,10 @@ class AccountingPostingService
             ['1100', $invoice->total, 0], ['4000', 0, (float) $invoice->subtotal - (float) $invoice->discount_total], ['2100', 0, $invoice->vat_total],
         ];
         $costOfGoods = $invoice->items()->with('product')->get()->sum(fn ($item) => $item->product?->type === 'product' ? (float) $item->quantity * (float) $item->product->cost_price : 0);
-        if ($costOfGoods > 0) { $lines[] = ['5000', $costOfGoods, 0]; $lines[] = ['1200', 0, $costOfGoods]; }
+        if ($costOfGoods > 0) {
+            $lines[] = ['5000', $costOfGoods, 0];
+            $lines[] = ['1200', 0, $costOfGoods];
+        }
         $this->post($invoice->company_id, 'invoice', $invoice->id, 'INV-'.$invoice->invoice_number, $invoice->invoice_date, 'Invoice '.$invoice->invoice_number, $lines);
     }
 
@@ -67,9 +70,9 @@ class AccountingPostingService
         ]);
     }
 
-    public function remove(string $sourceType, int $sourceId): void
+    public function remove(int $companyId, string $sourceType, int $sourceId): void
     {
-        JournalEntry::where('source_type', $sourceType)->where('source_id', $sourceId)->delete();
+        JournalEntry::where('company_id', $companyId)->where('source_type', $sourceType)->where('source_id', $sourceId)->delete();
     }
 
     private function post(int $companyId, string $sourceType, int $sourceId, string $reference, mixed $date, string $memo, array $lines): void
@@ -81,7 +84,9 @@ class AccountingPostingService
         $entry->save();
         $entry->lines()->delete();
         foreach ($lines as [$code, $debit, $credit]) {
-            if ((float) $debit > 0 || (float) $credit > 0) $entry->lines()->create(['account_id' => $accounts[$code]->id, 'description' => $memo, 'debit' => round((float) $debit, 3), 'credit' => round((float) $credit, 3)]);
+            if ((float) $debit > 0 || (float) $credit > 0) {
+                $entry->lines()->create(['account_id' => $accounts[$code]->id, 'description' => $memo, 'debit' => round((float) $debit, 3), 'credit' => round((float) $credit, 3)]);
+            }
         }
     }
 }

@@ -3,6 +3,7 @@
 use App\Http\Controllers\CompanySettingsController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeliveryNoteController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FinanceBuddyController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\PurchaseBillController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SalesLeadController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VehicleController;
@@ -32,11 +34,20 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/finance-buddy/ask', [FinanceBuddyController::class, 'ask'])->name('finance-buddy.ask');
 
     Route::middleware('role:admin,accountant,sales')->group(function () {
+        Route::resource('leads', SalesLeadController::class)->only(['index', 'create', 'store', 'show']);
+        Route::get('/leads/{lead}/quotation', [SalesLeadController::class, 'prepareQuotation'])->name('leads.quotation.prepare');
+        Route::post('/leads/{lead}/quotation', [SalesLeadController::class, 'chooseCustomer'])->name('leads.quotation.customer');
         Route::resource('customers', CustomerController::class)->except('show');
         Route::resource('quotations', QuotationController::class);
+        Route::post('/quotations/{quotation}/transition', [QuotationController::class, 'transition'])->name('quotations.transition');
+        Route::get('/delivery-notes', [DeliveryNoteController::class, 'index'])->name('delivery-notes.index');
+        Route::get('/delivery-notes/{deliveryNote}', [DeliveryNoteController::class, 'show'])->name('delivery-notes.show');
+        Route::get('/quotations/{quotation}/delivery', [DeliveryNoteController::class, 'create'])->name('delivery-notes.create');
+        Route::post('/quotations/{quotation}/delivery', [DeliveryNoteController::class, 'store'])->name('delivery-notes.store');
         Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
         Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
         Route::post('/quotations/{quotation}/invoice', [InvoiceController::class, 'fromQuotation'])->name('quotations.invoice');
+        Route::get('/quotations/{quotation}/invoice-review', [InvoiceController::class, 'review'])->name('quotations.invoice.review');
     });
 
     Route::middleware('role:admin,accountant,inventory')->group(function () {

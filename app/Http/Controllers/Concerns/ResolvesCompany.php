@@ -8,6 +8,10 @@ trait ResolvesCompany
 {
     protected function company(): Company
     {
-        return Company::first() ?? Company::create(['name' => 'My Business', 'legal_name' => 'My Business', 'currency' => 'OMR']);
+        $companyId = auth()->user()?->company_id;
+
+        abort_unless($companyId, 403, 'Your account is not assigned to a business.');
+
+        return Company::findOrFail($companyId);
     }
 }

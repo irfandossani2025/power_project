@@ -1,0 +1,4 @@
+<x-app-layout>
+<div class="page-heading"><div><p>SALES</p><h1>Leads</h1><span>Keep track of customer enquiries and follow-ups.</span></div><a class="primary button-link" href="{{ route('leads.create') }}">+ New lead</a></div>
+<section class="panel listing"><div class="scroll"><table><thead><tr><th>COMPANY</th><th>ENQUIRY</th><th>FOLLOW-UP</th><th></th></tr></thead><tbody>@forelse($leads as $lead)<tr><td>{{ $lead->company_name }}</td><td>{{ \Illuminate\Support\Str::limit($lead->enquiry, 90) }}</td><td>{{ $lead->follow_up_date?->format('d M Y') ?: '—' }}</td><td><a href="{{ route('leads.show', $lead) }}">View lead</a></td></tr>@empty<tr><td colspan="4" class="table-empty">No leads yet. Add an enquiry to get started.</td></tr>@endforelse</tbody></table></div>{{ $leads->links() }}</section>
+</x-app-layout>

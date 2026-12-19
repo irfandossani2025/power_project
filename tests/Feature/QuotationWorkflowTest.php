@@ -14,6 +14,19 @@ class QuotationWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_quotation_transitions_are_explicit_and_accepted_quote_is_locked(): void
+    {
+        $company = Company::create(['name' => 'Business']);
+        $customer = Customer::create(['company_id' => $company->id, 'name' => 'Customer']);
+        $quote = Quotation::create(['company_id' => $company->id, 'customer_id' => $customer->id, 'quotation_number' => 'QT-TEST', 'quotation_date' => now(), 'status' => 'draft']);
+        $user = User::factory()->create(['company_id' => $company->id]);
+        $this->actingAs($user)->post(route('quotations.transition', $quote), ['action' => 'accepted'])->assertStatus(422);
+        $this->actingAs($user)->post(route('quotations.transition', $quote), ['action' => 'sent'])->assertRedirect();
+        $this->actingAs($user)->post(route('quotations.transition', $quote), ['action' => 'accepted'])->assertRedirect();
+        $this->assertSame('accepted', $quote->fresh()->status);
+        $this->actingAs($user)->from(route('quotations.show', $quote))->get(route('quotations.edit', $quote))->assertRedirect()->assertSessionHasErrors('status');
+    }
+
     public function test_an_authenticated_user_can_open_the_new_quotation_screen(): void
     {
         $response = $this->actingAs(User::factory()->create())->get('/quotations/create');

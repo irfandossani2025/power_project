@@ -39,6 +39,7 @@ class InvoiceWorkflowTest extends TestCase
         $this->assertDatabaseHas('journal_entries', ['company_id' => $company->id, 'source_type' => 'invoice', 'source_id' => $invoice->id]);
         $this->assertDatabaseHas('journal_lines', ['account_id' => Account::where('company_id', $company->id)->where('code', '1100')->value('id'), 'debit' => 105]);
         $this->assertDatabaseHas('stock_movements', ['product_id' => $product->id, 'type' => 'sale', 'quantity' => -1]);
+        $this->assertDatabaseHas('stock_movements', ['invoice_item_id' => $invoice->items()->firstOrFail()->id, 'type' => 'sale']);
         $this->actingAs($user)->post(route('quotations.invoice', $quotation))->assertRedirect(route('invoices.show', $invoice));
         $this->assertDatabaseCount('invoices', 1);
         $this->assertDatabaseCount('stock_movements', 1);

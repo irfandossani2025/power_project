@@ -40,11 +40,14 @@ class QuotationController extends Controller
     public function create(Request $request)
     {
         $lead = $request->filled('lead') ? SalesLead::where('company_id', $this->company()->id)->findOrFail($request->input('lead')) : null;
-        if ($lead && ! $lead->customer_id) {
+        if ($lead && ! $lead->customer_id && ! ($request->boolean('new_customer') && $request->session()->get('new_customer_for_lead.'.$lead->id))) {
             return redirect()->route('leads.quotation.prepare', $lead);
         }
 
-        return view('quotations.form', $this->formData(new Quotation(['quotation_date' => now(), 'valid_until' => now()->addDays(30), 'status' => 'draft', 'customer_id' => $lead?->customer_id, 'sales_lead_id' => $lead?->id, 'notes' => $lead ? trim(($lead->contact_name ? 'Contact: '.$lead->contact_name."\n" : '').$lead->enquiry) : null])));
+        $form = $this->formData(new Quotation(['quotation_date' => now(), 'valid_until' => now()->addDays(30), 'status' => 'draft', 'customer_id' => $lead?->customer_id, 'sales_lead_id' => $lead?->id, 'notes' => $lead ? trim(($lead->contact_name ? 'Contact: '.$lead->contact_name."\n" : '').$lead->enquiry) : null]));
+        $form['newLeadCustomer'] = $lead && ! $lead->customer_id && $request->boolean('new_customer');
+        $form['leadCompanyName'] = $lead?->company_name;
+        return view('quotations.form', $form);
     }
 
     /**
@@ -54,6 +57,17 @@ class QuotationController extends Controller
     {
         $quotation = DB::transaction(function () use ($request) {
             $company = $this->company();
+            if ($request->boolean('create_lead_customer')) {
+                $lead = SalesLead::where('company_id', $company->id)->whereKey($request->input('sales_lead_id'))->lockForUpdate()->firstOrFail();
+                if (! $request->session()->get('new_customer_for_lead.'.$lead->id)) {
+                    throw ValidationException::withMessages(['customer_id' => 'Please confirm the customer for this lead first.']);
+                }
+                if (! $lead->customer_id) {
+                    $customer = Customer::create(['company_id' => $company->id, 'name' => $lead->contact_name ?: $lead->company_name, 'company_name' => $lead->company_name, 'phone' => $lead->phone, 'email' => $lead->email]);
+                    $lead->update(['customer_id' => $customer->id]);
+                }
+                $request->merge(['customer_id' => $lead->customer_id]);
+            }
             $data = $this->validated($request);
             $data['status'] = 'draft';
             $quotation = new Quotation($data);

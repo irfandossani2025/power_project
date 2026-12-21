@@ -47,7 +47,7 @@ class SalesLeadController extends Controller
         $company = $this->company();
         abort_unless($lead->company_id === $company->id, 404);
 
-        return view('leads.show', ['company' => $company, 'lead' => $lead->load('customer')]);
+        return view('leads.show', ['company' => $company, 'lead' => $lead->load('customer'), 'quotations' => \App\Models\Quotation::where('company_id', $company->id)->where('sales_lead_id', $lead->id)->latest()->get()]);
     }
 
     public function prepareQuotation(SalesLead $lead)
@@ -65,6 +65,10 @@ class SalesLeadController extends Controller
         $company = $this->company();
         abort_unless($lead->company_id === $company->id, 404);
         $data = $request->validate(['choice' => 'required|in:existing,new', 'customer_id' => ['required_if:choice,existing', 'nullable', Rule::exists('customers', 'id')->where('company_id', $company->id)], 'confirm_new' => $request->input('choice') === 'new' ? 'required|accepted' : 'nullable']);
+        if ($data['choice'] === 'new') {
+            $request->session()->put('new_customer_for_lead.'.$lead->id, true);
+            return redirect()->route('quotations.create', ['lead' => $lead->id, 'new_customer' => 1]);
+        }
         DB::transaction(function () use ($lead, $company, $data) {
             $lead = SalesLead::where('company_id', $company->id)->whereKey($lead->id)->lockForUpdate()->firstOrFail();
             if ($data['choice'] === 'new' && ! $lead->customer_id) {

@@ -37,7 +37,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::resource('leads', SalesLeadController::class)->only(['index', 'create', 'store', 'show']);
         Route::get('/leads/{lead}/quotation', [SalesLeadController::class, 'prepareQuotation'])->name('leads.quotation.prepare');
         Route::post('/leads/{lead}/quotation', [SalesLeadController::class, 'chooseCustomer'])->name('leads.quotation.customer');
-        Route::resource('customers', CustomerController::class)->except('show');
+        Route::resource('customers', CustomerController::class);
         Route::resource('quotations', QuotationController::class);
         Route::post('/quotations/{quotation}/transition', [QuotationController::class, 'transition'])->name('quotations.transition');
         Route::get('/delivery-notes', [DeliveryNoteController::class, 'index'])->name('delivery-notes.index');

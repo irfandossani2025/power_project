@@ -61,6 +61,7 @@ class DashboardController extends Controller
         }
 
         return view('dashboard', [
+            'recentLeads' => SalesLead::where('company_id', $company->id)->latest()->limit(5)->get(),
             'pipeline' => $pipeline, 'monthly' => $monthly, 'period' => $period, 'start' => $start, 'end' => $end,
             'followUps' => (clone $leads)->whereNotNull('follow_up_date')->whereDate('follow_up_date', '<=', $today->toDateString())->orderBy('follow_up_date')->limit(5)->get(),
             'sentQuotes' => (clone $quotations)->where('status', 'sent')->limit(5)->get(), 'deliveriesDue' => (clone $waitingDelivery)->limit(5)->get(), 'invoicesDue' => (clone $waitingInvoice)->limit(5)->get(),

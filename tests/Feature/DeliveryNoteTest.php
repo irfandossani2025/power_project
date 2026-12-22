@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\Customer;
 use App\Models\DeliveryNote;
+use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\User;
@@ -31,6 +32,8 @@ class DeliveryNoteTest extends TestCase
         $this->assertDatabaseCount('delivery_notes', 1);
         $this->assertDatabaseCount('stock_movements', 0);
         $this->assertDatabaseCount('journal_entries', 0);
-        $this->actingAs($user)->get(route('delivery-notes.show', $note))->assertOk()->assertSee('Cable')->assertDontSee('UNIT PRICE')->assertDontSee('VAT</th>', false);
+        $this->actingAs($user)->get(route('delivery-notes.show', $note))->assertOk()->assertSee('Cable')->assertDontSee('UNIT PRICE')->assertDontSee('VAT</th>', false)->assertSee('Review &amp; issue invoice', false);
+        $invoice = Invoice::create(['company_id' => $company->id, 'customer_id' => $customer->id, 'quotation_id' => $quote->id, 'invoice_number' => 'INV-1', 'invoice_date' => now(), 'status' => 'issued']);
+        $this->actingAs($user)->get(route('delivery-notes.show', $note))->assertOk()->assertSee('View invoice')->assertSee(route('invoices.show', $invoice))->assertDontSee('Review &amp; issue invoice', false);
     }
 }

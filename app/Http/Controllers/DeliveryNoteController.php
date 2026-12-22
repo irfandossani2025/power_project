@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\ResolvesCompany;
 use App\Models\Company;
 use App\Models\DeliveryNote;
+use App\Models\Invoice;
 use App\Models\Quotation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +59,6 @@ class DeliveryNoteController extends Controller
         $company = $this->company();
         abort_unless($deliveryNote->company_id === $company->id, 404);
 
-        return view('delivery-notes.show', ['company' => $company, 'note' => $deliveryNote->load('quotation.customer')]);
+        return view('delivery-notes.show', ['company' => $company, 'note' => $deliveryNote->load('quotation.customer'), 'invoice' => Invoice::where('company_id', $company->id)->where('quotation_id', $deliveryNote->quotation_id)->first()]);
     }
 }
